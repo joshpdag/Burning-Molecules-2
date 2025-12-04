@@ -248,6 +248,17 @@
                     <span>🔥</span>
                     <span id="flameBtnText">Hold to Add Flame</span>
                 </button>
+                
+                <div id="speedControls" class="hidden" style="display: flex; align-items: center; gap: 8px; margin-left: 12px;">
+                    <span style="font-weight: bold; font-size: 14px;">Speed:</span>
+                    <button id="speedHalfBtn" class="btn-start" style="padding: 8px 16px; font-size: 12px;">
+                        0.5x
+                    </button>
+                    <button id="speedNormalBtn" class="btn-start" style="padding: 8px 16px; font-size: 12px; background-color: #16a34a;">
+                        1x
+                    </button>
+                </div>
+                
                 <div id="tempDisplay" class="temperature-display hidden">
                     <div class="temp-value">
                         <div class="temp-label">Temperature</div>
@@ -472,6 +483,7 @@
         let temperature = 25;
         let animationId = null;
         let heatInterval = null;
+        let speedMultiplier = 1.0; // 1.0 = normal speed, 0.5 = half speed
 
         // Initialize
         window.addEventListener('load', () => {
@@ -490,6 +502,10 @@
             flameBtn.addEventListener('mouseleave', stopHeating);
             flameBtn.addEventListener('touchstart', startHeating);
             flameBtn.addEventListener('touchend', stopHeating);
+            
+            // Speed control buttons
+            document.getElementById('speedHalfBtn').addEventListener('click', () => setSpeed(0.5));
+            document.getElementById('speedNormalBtn').addEventListener('click', () => setSpeed(1.0));
 
             drawCanvas();
         });
@@ -592,6 +608,11 @@
             }
         }
 
+        function setSpeed(speed) {
+            speedMultiplier = speed;
+            updateUI();
+        }
+
         function addHeat() {
             const maxSpeed = 15;
             
@@ -617,8 +638,21 @@
             const width = 800;
             const height = 500;
 
-            // Update particles
-            particles.forEach(p => p.update(width, height, 0.998));
+            // Update particles (speed multiplier affects position changes)
+            particles.forEach(p => {
+                // Store original position
+                const oldX = p.x;
+                const oldY = p.y;
+                
+                // Update normally
+                p.update(width, height, 0.998);
+                
+                // Apply speed multiplier to position change
+                const dx = p.x - oldX;
+                const dy = p.y - oldY;
+                p.x = oldX + dx * speedMultiplier;
+                p.y = oldY + dy * speedMultiplier;
+            });
 
             // Calculate temperature
             const avgKE = particles.reduce((sum, p) => sum + p.getKineticEnergy(), 0) / particles.length;
@@ -999,6 +1033,16 @@
             flameBtn.classList.toggle('heating', isHeating);
             
             document.getElementById('flameBtnText').textContent = isHeating ? 'Heating...' : 'Hold to Add Flame';
+
+            // Speed controls visibility
+            const speedControls = document.getElementById('speedControls');
+            speedControls.classList.toggle('hidden', !isSetup);
+            
+            // Highlight active speed button
+            if (isSetup) {
+                document.getElementById('speedHalfBtn').style.backgroundColor = speedMultiplier === 0.5 ? '#16a34a' : '#3b82f6';
+                document.getElementById('speedNormalBtn').style.backgroundColor = speedMultiplier === 1.0 ? '#16a34a' : '#3b82f6';
+            }
 
             // Temperature display
             const tempDisplay = document.getElementById('tempDisplay');
