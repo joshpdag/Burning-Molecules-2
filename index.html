@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Observing Molecules During Burning</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #1e293b;
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background-color: #334155;
+            border-radius: 12px;
+            padding: 24px;
+        }
+
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 24px;
+        }
+
+        .control-panel {
+            background-color: #475569;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+
+        .controls-row {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        select {
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: none;
+            font-size: 14px;
+            background-color: #1e293b;
+            color: white;
+            cursor: pointer;
+        }
+
+        select:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+            user-select: none;
+        }
+
+        button:hover:not(:disabled) {
+            opacity: 0.9;
+        }
+
+        button:disabled {
+            cursor: not-allowed;
+        }
+
+        .btn-setup {
+            background-color: #22c55e;
+            color: white;
+        }
+
+        .btn-start {
+            background-color: #3b82f6;
+            color: white;
+        }
+
+        .btn-pause {
+            background-color: #eab308;
+            color: white;
+        }
+
+        .btn-reset {
+            background-color: #ef4444;
+            color: white;
+        }
+
+        .btn-flame {
+            background-color: #f97316;
+            color: white;
+        }
+
+        .btn-flame.heating {
+            background-color: #ea580c;
+        }
+
+        .temperature-display {
+            margin-left: auto;
+            background-color: #1e293b;
+            padding: 12px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .temp-value {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .temp-label {
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .temp-number {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .temp-status {
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        canvas {
+            width: 100%;
+            border: 4px solid #475569;
+            border-radius: 8px;
+            background-color: #0f172a;
+            display: block;
+        }
+
+        .stats-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .stat-box {
+            padding: 16px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            margin-top: 4px;
+        }
+
+        .stat-ch4 {
+            background-color: #16a34a;
+        }
+
+        .stat-n2 {
+            background-color: #7c3aed;
+        }
+
+        .stat-h2 {
+            background-color: #d97706;
+        }
+
+        .stat-co2-fuel {
+            background-color: #92400e;
+        }
+
+        .stat-o2 {
+            background-color: #2563eb;
+        }
+
+        .stat-atoms {
+            background-color: #ca8a04;
+        }
+
+        .stat-co2 {
+            background-color: #c2410c;
+        }
+
+        .stat-h2o {
+            background-color: #0891b2;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Observing Molecules During Burning</h1>
+
+        <div class="control-panel">
+            <div class="controls-row">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <label for="moleculeSelect" style="font-weight: bold; font-size: 14px;">Fuel:</label>
+                    <select id="moleculeSelect" style="padding: 8px 12px; border-radius: 6px; border: none; font-size: 14px; background-color: #1e293b; color: white; cursor: pointer;">
+                        <option value="CH4">CH₄ (Methane)</option>
+                        <option value="N2">N₂ (Nitrogen)</option>
+                        <option value="H2">H₂ (Hydrogen)</option>
+                        <option value="CO2">CO₂ (Carbon Dioxide)</option>
+                    </select>
+                </div>
+                <button id="setupBtn" class="btn-setup">
+                    <span>⟲</span>
+                    <span>Setup Simulation</span>
+                </button>
+                <button id="startBtn" class="btn-start hidden">
+                    <span>▶</span>
+                    <span>Start</span>
+                </button>
+                <button id="pauseBtn" class="btn-pause hidden">
+                    <span>⏸</span>
+                    <span>Pause</span>
+                </button>
+                <button id="resetBtn" class="btn-reset hidden">
+                    <span>⟲</span>
+                    <span>Reset</span>
+                </button>
+                <button id="flameBtn" class="btn-flame hidden">
+                    <span>🔥</span>
+                    <span id="flameBtnText">Hold to Add Flame</span>
+                </button>
+                <div id="tempDisplay" class="temperature-display hidden">
+                    <div class="temp-value">
+                        <div class="temp-label">Temperature</div>
+                        <div class="temp-number" id="tempNumber">25°C</div>
+                    </div>
+                    <div class="temp-status" id="tempStatus">❄️ Too cold</div>
+                </div>
+            </div>
+        </div>
+
+        <canvas id="simulationCanvas" width="800" height="500"></canvas>
+
+        <div id="statsPanel" class="stats-panel hidden">
+            <div class="stat-box stat-ch4">
+                <div class="stat-number" id="statFuel">0</div>
+                <div class="stat-label" id="statFuelLabel">Fuel</div>
+            </div>
+            <div class="stat-box stat-o2">
+                <div class="stat-number" id="statO2">0</div>
+                <div class="stat-label">O₂ (Oxygen)</div>
+            </div>
+            <div class="stat-box stat-atoms">
+                <div class="stat-number" id="statAtoms">0</div>
+                <div class="stat-label">Free Atoms</div>
+            </div>
+            <div class="stat-box stat-co2">
+                <div class="stat-number" id="statCO2">0</div>
+                <div class="stat-label">CO₂ (Carbon Dioxide)</div>
+            </div>
+            <div class="stat-box stat-h2o">
+                <div class="stat-number" id="statH2O">0</div>
+                <div class="stat-label">H₂O (Water)</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Particle class
+        class Particle {
+            constructor(type, x, y, vx, vy) {
+                this.type = type;
+                this.x = x;
+                this.y = y;
+                this.vx = vx;
+                this.vy = vy;
+                this.radius = this.getRadius();
+                this.color = this.getColor();
+            }
+
+            getRadius() {
+                if (this.type === 'CH4') return 16;
+                if (this.type === 'O2') return 14;
+                if (this.type === 'N2') return 14;
+                if (this.type === 'H2') return 12;
+                if (this.type === 'CO2') return 16;
+                if (this.type === 'H2O') return 14;
+                if (this.type === 'C') return 8;
+                if (this.type === 'H') return 5;
+                if (this.type === 'O') return 7;
+                if (this.type === 'N') return 7;
+                return 8;
+            }
+
+            getColor() {
+                if (this.type === 'CH4') return '#4ade80';
+                if (this.type === 'O2') return '#60a5fa';
+                if (this.type === 'N2') return '#a78bfa';
+                if (this.type === 'H2') return '#fbbf24';
+                if (this.type === 'C') return '#1f2937';
+                if (this.type === 'H') return '#f8fafc';
+                if (this.type === 'O') return '#ef4444';
+                if (this.type === 'N') return '#8b5cf6';
+                if (this.type === 'CO2') return '#78350f';
+                if (this.type === 'H2O') return '#3b82f6';
+                return '#9ca3af';
+            }
+
+            update(width, height, damping) {
+                this.x += this.vx;
+                this.y += this.vy;
+
+                this.vx *= damping;
+                this.vy *= damping;
+
+                // Maintain minimum velocity
+                const minSpeed = 0.5;
+                const speed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
+                if (speed < minSpeed && speed > 0) {
+                    const scale = minSpeed / speed;
+                    this.vx *= scale;
+                    this.vy *= scale;
+                }
+
+                // Bounce off walls
+                if (this.x - this.radius < 0 || this.x + this.radius > width) {
+                    this.vx *= -0.9;
+                    this.x = Math.max(this.radius, Math.min(width - this.radius, this.x));
+                }
+                if (this.y - this.radius < 0 || this.y + this.radius > height) {
+                    this.vy *= -0.9;
+                    this.y = Math.max(this.radius, Math.min(height - this.radius, this.y));
+                }
+            }
+
+            draw(ctx, showLabels) {
+                if (this.type === 'CH4') {
+                    // Draw carbon in center
+                    this.drawAtom(ctx, this.x, this.y, 8, '#1f2937', 'C', showLabels);
+                    // Draw 4 hydrogens in a tetrahedral-like pattern (avoids X appearance)
+                    const positions = [
+                        {x: this.x, y: this.y - 15},        // top
+                        {x: this.x + 13, y: this.y + 5},    // right
+                        {x: this.x - 13, y: this.y + 5},    // left
+                        {x: this.x, y: this.y + 12}         // bottom center
+                    ];
+                    positions.forEach(pos => {
+                        ctx.beginPath();
+                        ctx.moveTo(this.x, this.y);
+                        ctx.lineTo(pos.x, pos.y);
+                        ctx.strokeStyle = '#64748b';
+                        ctx.lineWidth = 2;
+                        ctx.stroke();
+                        this.drawAtom(ctx, pos.x, pos.y, 5, '#f8fafc', 'H', showLabels);
+                    });
+                } else if (this.type === 'O2') {
+                    const ox1 = {x: this.x - 8, y: this.y};
+                    const ox2 = {x: this.x + 8, y: this.y};
+                    ctx.beginPath();
+                    ctx.moveTo(ox1.x, ox1.y);
+                    ctx.lineTo(ox2.x, ox2.y);
+                    ctx.strokeStyle = '#64748b';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                    this.drawAtom(ctx, ox1.x, ox1.y, 7, '#ef4444', 'O', showLabels);
+                    this.drawAtom(ctx, ox2.x, ox2.y, 7, '#ef4444', 'O', showLabels);
+                } else if (this.type === 'N2') {
+                    const n1 = {x: this.x - 8, y: this.y};
+                    const n2 = {x: this.x + 8, y: this.y};
+                    // Triple bond for N2
+                    ctx.beginPath();
+                    ctx.moveTo(n1.x, n1.y);
+                    ctx.lineTo(n2.x, n2.y);
+                    ctx.strokeStyle = '#64748b';
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+                    this.drawAtom(ctx, n1.x, n1.y, 7, '#8b5cf6', 'N', showLabels);
+                    this.drawAtom(ctx, n2.x, n2.y, 7, '#8b5cf6', 'N', showLabels);
+                } else if (this.type === 'H2') {
+                    const h1 = {x: this.x - 7, y: this.y};
+                    const h2 = {x: this.x + 7, y: this.y};
+                    ctx.beginPath();
+                    ctx.moveTo(h1.x, h1.y);
+                    ctx.lineTo(h2.x, h2.y);
+                    ctx.strokeStyle = '#64748b';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                    this.drawAtom(ctx, h1.x, h1.y, 5, '#f8fafc', 'H', showLabels);
+                    this.drawAtom(ctx, h2.x, h2.y, 5, '#f8fafc', 'H', showLabels);
+                } else if (this.type === 'CO2') {
+                    const o1 = {x: this.x - 12, y: this.y};
+                    const c = {x: this.x, y: this.y};
+                    const o2 = {x: this.x + 12, y: this.y};
+                    ctx.beginPath();
+                    ctx.moveTo(o1.x, o1.y);
+                    ctx.lineTo(c.x, c.y);
+                    ctx.lineTo(o2.x, o2.y);
+                    ctx.strokeStyle = '#64748b';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                    this.drawAtom(ctx, o1.x, o1.y, 7, '#ef4444', 'O', showLabels);
+                    this.drawAtom(ctx, c.x, c.y, 8, '#78350f', 'C', showLabels);
+                    this.drawAtom(ctx, o2.x, o2.y, 7, '#ef4444', 'O', showLabels);
+                } else if (this.type === 'H2O') {
+                    const o = {x: this.x, y: this.y};
+                    const h1 = {x: this.x - 10, y: this.y + 8};
+                    const h2 = {x: this.x + 10, y: this.y + 8};
+                    ctx.beginPath();
+                    ctx.moveTo(o.x, o.y);
+                    ctx.lineTo(h1.x, h1.y);
+                    ctx.moveTo(o.x, o.y);
+                    ctx.lineTo(h2.x, h2.y);
+                    ctx.strokeStyle = '#64748b';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                    this.drawAtom(ctx, o.x, o.y, 7, '#ef4444', 'O', showLabels);
+                    this.drawAtom(ctx, h1.x, h1.y, 5, '#f8fafc', 'H', showLabels);
+                    this.drawAtom(ctx, h2.x, h2.y, 5, '#f8fafc', 'H', showLabels);
+                } else {
+                    this.drawAtom(ctx, this.x, this.y, this.radius, this.color, this.type, showLabels);
+                }
+            }
+
+            drawAtom(ctx, x, y, radius, color, label, showLabels) {
+                ctx.beginPath();
+                ctx.arc(x, y, radius, 0, Math.PI * 2);
+                ctx.fillStyle = color;
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                if (showLabels) {
+                    ctx.fillStyle = label === 'H' || color === '#f8fafc' ? '#000000' : '#ffffff';
+                    ctx.font = 'bold 10px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(label, x, y);
+                }
+            }
+
+            getKineticEnergy() {
+                return (this.vx * this.vx + this.vy * this.vy) / 2;
+            }
+        }
+
+        // Simulation state
+        let canvas, ctx;
+        let particles = [];
+        let isSetup = false;
+        let isRunning = false;
+        let isHeating = false;
+        let temperature = 25;
+        let animationId = null;
+        let heatInterval = null;
+
+        // Initialize
+        window.addEventListener('load', () => {
+            canvas = document.getElementById('simulationCanvas');
+            ctx = canvas.getContext('2d');
+            
+            // Event listeners
+            document.getElementById('setupBtn').addEventListener('click', setupSimulation);
+            document.getElementById('startBtn').addEventListener('click', startSimulation);
+            document.getElementById('pauseBtn').addEventListener('click', pauseSimulation);
+            document.getElementById('resetBtn').addEventListener('click', resetSimulation);
+            
+            const flameBtn = document.getElementById('flameBtn');
+            flameBtn.addEventListener('mousedown', startHeating);
+            flameBtn.addEventListener('mouseup', stopHeating);
+            flameBtn.addEventListener('mouseleave', stopHeating);
+            flameBtn.addEventListener('touchstart', startHeating);
+            flameBtn.addEventListener('touchend', stopHeating);
+
+            drawCanvas();
+        });
+
+        function setupSimulation() {
+            particles = [];
+            const width = 800;
+            const height = 500;
+            
+            const selectedMolecule = document.getElementById('moleculeSelect').value;
+
+            // Determine quantities based on stoichiometry
+            let fuelCount, o2Count;
+            if (selectedMolecule === 'H2') {
+                // H2: 2H2 + O2 → 2H2O, so 8 H2 + 4 O2 → 8 H2O
+                fuelCount = 8;
+                o2Count = 4;
+            } else {
+                // CH4: CH4 + 2O2 → CO2 + 2H2O, so 4 CH4 + 8 O2
+                // N2 and CO2: same ratio for consistency
+                fuelCount = 4;
+                o2Count = 8;
+            }
+
+            // Create fuel molecules
+            for (let i = 0; i < fuelCount; i++) {
+                const x = 100 + Math.random() * 250;
+                const y = 100 + Math.random() * 300;
+                const speed = 1;
+                const angle = Math.random() * Math.PI * 2;
+                particles.push(new Particle(selectedMolecule, x, y, 
+                    Math.cos(angle) * speed, Math.sin(angle) * speed));
+            }
+
+            // Create O2 molecules
+            for (let i = 0; i < o2Count; i++) {
+                const x = 450 + Math.random() * 250;
+                const y = 100 + Math.random() * 300;
+                const speed = 1;
+                const angle = Math.random() * Math.PI * 2;
+                particles.push(new Particle('O2', x, y,
+                    Math.cos(angle) * speed, Math.sin(angle) * speed));
+            }
+
+            temperature = 25;
+            isSetup = true;
+            isRunning = false;
+            
+            updateUI();
+            updateStats();
+            drawCanvas();
+        }
+
+        function startSimulation() {
+            isRunning = true;
+            updateUI();
+            animate();
+        }
+
+        function pauseSimulation() {
+            isRunning = false;
+            updateUI();
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+        }
+
+        function resetSimulation() {
+            stopHeating();
+            isSetup = false;
+            isRunning = false;
+            temperature = 25;
+            particles = [];
+            
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+            
+            updateUI();
+            drawCanvas();
+        }
+
+        function startHeating() {
+            if (!isRunning) return;
+            isHeating = true;
+            updateUI();
+            
+            addHeat();
+            heatInterval = setInterval(addHeat, 100);
+        }
+
+        function stopHeating() {
+            isHeating = false;
+            updateUI();
+            if (heatInterval) {
+                clearInterval(heatInterval);
+                heatInterval = null;
+            }
+        }
+
+        function addHeat() {
+            const maxSpeed = 15;
+            
+            particles.forEach(p => {
+                const speedIncrease = 1.15;
+                p.vx *= speedIncrease;
+                p.vy *= speedIncrease;
+                
+                const currentSpeed = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
+                if (currentSpeed > maxSpeed) {
+                    const scale = maxSpeed / currentSpeed;
+                    p.vx *= scale;
+                    p.vy *= scale;
+                }
+            });
+            
+            temperature = Math.min(temperature + 50, 1900);
+        }
+
+        function animate() {
+            if (!isRunning) return;
+
+            const width = 800;
+            const height = 500;
+
+            // Update particles
+            particles.forEach(p => p.update(width, height, 0.998));
+
+            // Calculate temperature
+            const avgKE = particles.reduce((sum, p) => sum + p.getKineticEnergy(), 0) / particles.length;
+            const calculatedTemp = Math.round(25 + avgKE * 15);
+            temperature = Math.min(calculatedTemp, 1900);
+
+            // Check collisions and reactions
+            checkCollisionsAndReactions(temperature);
+            
+            // Draw and update
+            drawCanvas();
+            updateStats();
+            updateUI();
+
+            animationId = requestAnimationFrame(animate);
+        }
+
+        function checkCollisionsAndReactions(currentTemp) {
+            applyBondingForces();
+            
+            for (let i = 0; i < particles.length; i++) {
+                for (let j = i + 1; j < particles.length; j++) {
+                    const p1 = particles[i];
+                    const p2 = particles[j];
+                    
+                    const dx = p2.x - p1.x;
+                    const dy = p2.y - p1.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    const minDist = p1.radius + p2.radius;
+
+                    if (distance < minDist) {
+                        const collisionEnergy = p1.getKineticEnergy() + p2.getKineticEnergy();
+
+                        // Break molecules at high temperatures
+                        if (currentTemp >= 400) {
+                            let shouldBreak = false;
+                            
+                            // Check what fuel is selected
+                            const selectedFuel = document.getElementById('moleculeSelect').value;
+                            
+                            // Only reactive fuels (CH4, H2) cause O2 to break
+                            const fuelIsReactive = (selectedFuel === 'CH4' || selectedFuel === 'H2');
+                            
+                            // Any breakable molecule breaks at high temp if fuel is reactive
+                            const breakable1 = ['CH4', 'H2', 'O2'].includes(p1.type);
+                            const breakable2 = ['CH4', 'H2', 'O2'].includes(p2.type);
+                            
+                            // For reactive fuels (CH4, H2): break any CH4, H2, or O2
+                            if (fuelIsReactive && (breakable1 || breakable2)) {
+                                shouldBreak = true;
+                            }
+                            
+                            // For non-reactive fuels (N2, CO2): never break anything
+                            // N2 does NOT break - too stable (triple bond)
+                            // CO2 does NOT break - already fully oxidized
+                            // O2 does NOT break when paired with non-reactive fuels
+                            
+                            if (shouldBreak) {
+                                const mol1Type = p1.type;
+                                const mol1X = p1.x, mol1Y = p1.y;
+                                const mol1Vx = p1.vx, mol1Vy = p1.vy;
+                                
+                                const mol2Type = p2.type;
+                                const mol2X = p2.x, mol2Y = p2.y;
+                                const mol2Vx = p2.vx, mol2Vy = p2.vy;
+                                
+                                const indices = [i, j].sort((a, b) => b - a);
+                                particles.splice(indices[0], 1);
+                                particles.splice(indices[1], 1);
+                                
+                                // Only break molecules, not individual atoms
+                                if (['CH4', 'H2', 'O2'].includes(mol1Type)) {
+                                    createAtomsFromMolecule(mol1Type, mol1X, mol1Y, mol1Vx, mol1Vy);
+                                } else {
+                                    // Put atom back
+                                    particles.push(new Particle(mol1Type, mol1X, mol1Y, mol1Vx, mol1Vy));
+                                }
+                                
+                                if (['CH4', 'H2', 'O2'].includes(mol2Type)) {
+                                    createAtomsFromMolecule(mol2Type, mol2X, mol2Y, mol2Vx, mol2Vy);
+                                } else {
+                                    // Put atom back
+                                    particles.push(new Particle(mol2Type, mol2X, mol2Y, mol2Vx, mol2Vy));
+                                }
+                                
+                                return;
+                            }
+                        }
+                        
+                        // Recombine atoms - NO energy barrier!
+                        // Atoms readily bond when they collide (bonding releases energy)
+                        if (['C', 'H', 'O', 'N'].includes(p1.type) && ['C', 'H', 'O', 'N'].includes(p2.type)) {
+                            if (tryRecombine(i, j)) return;
+                        }
+
+                        // Elastic collision
+                        const angle = Math.atan2(dy, dx);
+                        const sin = Math.sin(angle);
+                        const cos = Math.cos(angle);
+
+                        const vx1 = p1.vx * cos + p1.vy * sin;
+                        const vy1 = p1.vy * cos - p1.vx * sin;
+                        const vx2 = p2.vx * cos + p2.vy * sin;
+                        const vy2 = p2.vy * cos - p2.vx * sin;
+
+                        const temp = vx1;
+                        p1.vx = vx2 * cos - vy1 * sin;
+                        p1.vy = vy1 * cos + vx2 * sin;
+                        p2.vx = temp * cos - vy2 * sin;
+                        p2.vy = vy2 * cos + temp * sin;
+
+                        const overlap = minDist - distance;
+                        const separationX = (dx / distance) * overlap * 0.5;
+                        const separationY = (dy / distance) * overlap * 0.5;
+                        
+                        p1.x -= separationX;
+                        p1.y -= separationY;
+                        p2.x += separationX;
+                        p2.y += separationY;
+                    }
+                }
+            }
+        }
+
+        function applyBondingForces() {
+            const attractionRange = 120;
+            const attractionStrength = 0.12;
+            
+            for (let i = 0; i < particles.length; i++) {
+                const p1 = particles[i];
+                if (!['C', 'H', 'O', 'N'].includes(p1.type)) continue;
+                
+                for (let j = i + 1; j < particles.length; j++) {
+                    const p2 = particles[j];
+                    if (!['C', 'H', 'O', 'N'].includes(p2.type)) continue;
+                    
+                    const dx = p2.x - p1.x;
+                    const dy = p2.y - p1.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance < attractionRange && distance > 0) {
+                        let shouldAttract = false;
+                        
+                        if ((p1.type === 'C' && p2.type === 'O') || (p1.type === 'O' && p2.type === 'C')) {
+                            shouldAttract = true;
+                        }
+                        
+                        if ((p1.type === 'H' && p2.type === 'H') || 
+                            (p1.type === 'H' && p2.type === 'O') || 
+                            (p1.type === 'O' && p2.type === 'H')) {
+                            shouldAttract = true;
+                        }
+                        
+                        if (shouldAttract) {
+                            const force = attractionStrength * (1 - distance / attractionRange);
+                            const fx = (dx / distance) * force;
+                            const fy = (dy / distance) * force;
+                            
+                            p1.vx += fx;
+                            p1.vy += fy;
+                            p2.vx -= fx;
+                            p2.vy -= fy;
+                        }
+                    }
+                }
+            }
+        }
+
+        function createAtomsFromMolecule(molType, x, y, vx, vy) {
+            if (molType === 'CH4') {
+                particles.push(new Particle('C', x, y, vx + (Math.random() - 0.5) * 2, vy + (Math.random() - 0.5) * 2));
+                
+                for (let i = 0; i < 4; i++) {
+                    const angle = (Math.PI * 2 * i) / 4;
+                    const speed = 2;
+                    particles.push(new Particle('H', x + Math.cos(angle) * 15, y + Math.sin(angle) * 15,
+                        vx + Math.cos(angle) * speed, vy + Math.sin(angle) * speed));
+                }
+            } else if (molType === 'O2') {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 2;
+                particles.push(new Particle('O', x - Math.cos(angle) * 10, y - Math.sin(angle) * 10,
+                    vx - Math.cos(angle) * speed, vy - Math.sin(angle) * speed));
+                particles.push(new Particle('O', x + Math.cos(angle) * 10, y + Math.sin(angle) * 10,
+                    vx + Math.cos(angle) * speed, vy + Math.sin(angle) * speed));
+            } else if (molType === 'H2') {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 2;
+                particles.push(new Particle('H', x - Math.cos(angle) * 8, y - Math.sin(angle) * 8,
+                    vx - Math.cos(angle) * speed, vy - Math.sin(angle) * speed));
+                particles.push(new Particle('H', x + Math.cos(angle) * 8, y + Math.sin(angle) * 8,
+                    vx + Math.cos(angle) * speed, vy + Math.sin(angle) * speed));
+            }
+            // N2 and CO2 don't break - they are not included here
+        }
+
+        function tryRecombine(i, j) {
+            if (i >= particles.length || j >= particles.length) return false;
+            
+            const p1 = particles[i];
+            const p2 = particles[j];
+            
+            if (!['C', 'H', 'O', 'N'].includes(p1.type) || !['C', 'H', 'O', 'N'].includes(p2.type)) {
+                return false;
+            }
+            
+            const searchRadius = 250; // Much larger search radius to find third atom anywhere on screen
+
+            // CO2 formation
+            if (p1.type === 'C' && p2.type === 'O') {
+                for (let k = 0; k < particles.length; k++) {
+                    if (k !== i && k !== j && particles[k].type === 'O') {
+                        const dx = particles[k].x - p1.x;
+                        const dy = particles[k].y - p1.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        if (dist < searchRadius) {
+                            const newMol = new Particle('CO2', 
+                                (p1.x + p2.x + particles[k].x) / 3,
+                                (p1.y + p2.y + particles[k].y) / 3,
+                                (p1.vx + p2.vx + particles[k].vx) / 3,
+                                (p1.vy + p2.vy + particles[k].vy) / 3);
+                            
+                            const indices = [i, j, k].sort((a, b) => b - a);
+                            indices.forEach(idx => {
+                                if (idx < particles.length) {
+                                    particles.splice(idx, 1);
+                                }
+                            });
+                            particles.push(newMol);
+                            return true;
+                        }
+                    }
+                }
+            }
+
+            if (p1.type === 'O' && p2.type === 'O') {
+                for (let k = 0; k < particles.length; k++) {
+                    if (k !== i && k !== j && particles[k].type === 'C') {
+                        const dx = particles[k].x - p1.x;
+                        const dy = particles[k].y - p1.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        if (dist < searchRadius) {
+                            const newMol = new Particle('CO2', 
+                                (p1.x + p2.x + particles[k].x) / 3,
+                                (p1.y + p2.y + particles[k].y) / 3,
+                                (p1.vx + p2.vx + particles[k].vx) / 3,
+                                (p1.vy + p2.vy + particles[k].vy) / 3);
+                            
+                            const indices = [i, j, k].sort((a, b) => b - a);
+                            indices.forEach(idx => {
+                                if (idx < particles.length) {
+                                    particles.splice(idx, 1);
+                                }
+                            });
+                            particles.push(newMol);
+                            return true;
+                        }
+                    }
+                }
+            }
+
+            // H2O formation
+            if (p1.type === 'H' && p2.type === 'H') {
+                for (let k = 0; k < particles.length; k++) {
+                    if (k !== i && k !== j && particles[k].type === 'O') {
+                        const dx = particles[k].x - p1.x;
+                        const dy = particles[k].y - p1.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        if (dist < searchRadius) {
+                            const newMol = new Particle('H2O',
+                                (p1.x + p2.x + particles[k].x) / 3,
+                                (p1.y + p2.y + particles[k].y) / 3,
+                                (p1.vx + p2.vx + particles[k].vx) / 3,
+                                (p1.vy + p2.vy + particles[k].vy) / 3);
+                            
+                            const indices = [i, j, k].sort((a, b) => b - a);
+                            indices.forEach(idx => {
+                                if (idx < particles.length) {
+                                    particles.splice(idx, 1);
+                                }
+                            });
+                            particles.push(newMol);
+                            return true;
+                        }
+                    }
+                }
+            }
+
+            if ((p1.type === 'H' && p2.type === 'O') || (p1.type === 'O' && p2.type === 'H')) {
+                for (let k = 0; k < particles.length; k++) {
+                    if (k !== i && k !== j && particles[k].type === 'H') {
+                        const oParticle = p1.type === 'O' ? p1 : p2;
+                        const dx = particles[k].x - oParticle.x;
+                        const dy = particles[k].y - oParticle.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        if (dist < searchRadius) {
+                            const newMol = new Particle('H2O',
+                                (p1.x + p2.x + particles[k].x) / 3,
+                                (p1.y + p2.y + particles[k].y) / 3,
+                                (p1.vx + p2.vx + particles[k].vx) / 3,
+                                (p1.vy + p2.vy + particles[k].vy) / 3);
+                            
+                            const indices = [i, j, k].sort((a, b) => b - a);
+                            indices.forEach(idx => {
+                                if (idx < particles.length) {
+                                    particles.splice(idx, 1);
+                                }
+                            });
+                            particles.push(newMol);
+                            return true;
+                        }
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        function drawCanvas() {
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(0, 0, 800, 500);
+
+            if (!isSetup) {
+                ctx.fillStyle = '#64748b';
+                ctx.font = 'bold 24px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('Click "Setup Simulation" to begin', 400, 250);
+                return;
+            }
+
+            particles.forEach(p => p.draw(ctx, true));
+        }
+
+        function updateStats() {
+            const selectedMolecule = document.getElementById('moleculeSelect').value;
+            
+            // Count only the selected fuel type
+            const fuelCount = particles.filter(p => p.type === selectedMolecule).length;
+            
+            const stats = {
+                o2: particles.filter(p => p.type === 'O2').length,
+                // Only count CO2 as product if it's not the selected fuel
+                co2: selectedMolecule === 'CO2' ? 0 : particles.filter(p => p.type === 'CO2').length,
+                h2o: particles.filter(p => p.type === 'H2O').length,
+                atoms: particles.filter(p => ['C', 'H', 'O', 'N'].includes(p.type)).length
+            };
+
+            document.getElementById('statFuel').textContent = fuelCount;
+            document.getElementById('statO2').textContent = stats.o2;
+            document.getElementById('statAtoms').textContent = stats.atoms;
+            document.getElementById('statCO2').textContent = stats.co2;
+            document.getElementById('statH2O').textContent = stats.h2o;
+            
+            // Update fuel label based on selected molecule
+            let fuelLabel = 'Fuel';
+            if (selectedMolecule === 'CH4') fuelLabel = 'CH₄ (Methane)';
+            else if (selectedMolecule === 'N2') fuelLabel = 'N₂ (Nitrogen)';
+            else if (selectedMolecule === 'H2') fuelLabel = 'H₂ (Hydrogen)';
+            else if (selectedMolecule === 'CO2') fuelLabel = 'CO₂ (Carbon Dioxide)';
+            document.getElementById('statFuelLabel').textContent = fuelLabel;
+        }
+
+        function updateUI() {
+            // Button visibility
+            document.getElementById('setupBtn').classList.toggle('hidden', isSetup);
+            document.getElementById('startBtn').classList.toggle('hidden', !isSetup || isRunning);
+            document.getElementById('pauseBtn').classList.toggle('hidden', !isRunning);
+            document.getElementById('resetBtn').classList.toggle('hidden', !isSetup || isRunning);
+            
+            // Disable dropdown when setup
+            document.getElementById('moleculeSelect').disabled = isSetup;
+            
+            const flameBtn = document.getElementById('flameBtn');
+            flameBtn.classList.toggle('hidden', !isSetup);
+            flameBtn.disabled = !isRunning;
+            flameBtn.style.opacity = isRunning ? '1' : '0.5';
+            flameBtn.classList.toggle('heating', isHeating);
+            
+            document.getElementById('flameBtnText').textContent = isHeating ? 'Heating...' : 'Hold to Add Flame';
+
+            // Temperature display
+            const tempDisplay = document.getElementById('tempDisplay');
+            tempDisplay.classList.toggle('hidden', !isSetup);
+            
+            if (isSetup) {
+                const tempNumber = document.getElementById('tempNumber');
+                tempNumber.textContent = temperature + '°C';
+                
+                if (temperature > 400) {
+                    tempNumber.style.color = '#ef4444';
+                } else if (temperature > 200) {
+                    tempNumber.style.color = '#f97316';
+                } else {
+                    tempNumber.style.color = '#60a5fa';
+                }
+                
+                const tempStatus = document.getElementById('tempStatus');
+                if (temperature < 200) {
+                    tempStatus.textContent = '❄️ Too cold';
+                } else if (temperature < 400) {
+                    tempStatus.textContent = '🔥 Heating';
+                } else if (temperature < 1800) {
+                    tempStatus.textContent = '🔥🔥 Breaking bonds';
+                } else {
+                    tempStatus.textContent = '🔥🔥🔥 Max temp';
+                }
+            }
+
+            // Stats panel
+            document.getElementById('statsPanel').classList.toggle('hidden', !isSetup);
+            
+            // Update fuel stat box color
+            if (isSetup) {
+                const selectedMolecule = document.getElementById('moleculeSelect').value;
+                const fuelStatBox = document.getElementById('statFuel').parentElement;
+                fuelStatBox.className = 'stat-box'; // Reset classes
+                if (selectedMolecule === 'CH4') {
+                    fuelStatBox.classList.add('stat-ch4');
+                } else if (selectedMolecule === 'N2') {
+                    fuelStatBox.classList.add('stat-n2');
+                } else if (selectedMolecule === 'H2') {
+                    fuelStatBox.classList.add('stat-h2');
+                } else if (selectedMolecule === 'CO2') {
+                    fuelStatBox.classList.add('stat-co2-fuel');
+                }
+            }
+        }
+    </script>
+</body>
+</html>
